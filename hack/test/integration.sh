@@ -125,6 +125,17 @@ set +x # keep the token out of the trace
 printf '%s' "${IMAGE_FACTORY_TOKEN}" >_out/omni/factory-token
 set -x
 
+# Generate a short-lived self-signed TLS certificate for Omni, so that the test never depends on a committed one expiring.
+# It lives in the working directory, as in CI the docker daemon sees the workspace, but not the runner's /tmp,
+# and in _out/omni, which is not uploaded as an artifact.
+TLS_DIR=$(pwd)/_out/omni/tls
+mkdir -p ${TLS_DIR}
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 \
+  -subj "/CN=localhost" \
+  -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
+  -keyout ${TLS_DIR}/localhost-key.pem -out ${TLS_DIR}/localhost.pem
+chmod 0644 ${TLS_DIR}/localhost-key.pem ${TLS_DIR}/localhost.pem
+
 docker run -it -d --network host -v ./hack/certs:/certs \
     -v $(pwd)/_out/omni:/_out \
     --cap-add=NET_ADMIN \
@@ -147,8 +158,8 @@ docker run -it -d --network host -v ./hack/certs:/certs \
     --private-key-source "vault://secret/omni-private-key" \
     --public-key-files "/certs/key.public" \
     --bind-addr 0.0.0.0:8099 \
-    --key /certs/localhost-key.pem \
-    --cert /certs/localhost.pem \
+    --key /_out/tls/localhost-key.pem \
+    --cert /_out/tls/localhost.pem \
     --etcd-embedded-unsafe-fsync=true \
     --create-initial-service-account \
     --sqlite-storage-path db.sql \
@@ -187,11 +198,11 @@ ${TALOSCTL} kubeconfig -f ${TMP}/kubeconfig
 
 export RELEASE=$(curl https://storage.googleapis.com/kubevirt-prow/release/kubevirt/kubevirt/stable.txt)
 
-${KUBECTL} apply -f https://github.com/kubevirt/kubevirt/releases/download/${RELEASE}/kubevirt-operator.yaml
+${KUBECTL} apply --server-side -f https://github.com/kubevirt/kubevirt/releases/download/${RELEASE}/kubevirt-operator.yaml
 
 ${KUBECTL} apply -f https://github.com/kubevirt/kubevirt/releases/download/${RELEASE}/kubevirt-cr.yaml
 
-${KUBECTL} apply -f https://github.com/kubevirt/containerized-data-importer/releases/download/v1.62.0/cdi-operator.yaml
+${KUBECTL} apply --server-side -f https://github.com/kubevirt/containerized-data-importer/releases/download/v1.62.0/cdi-operator.yaml
 ${KUBECTL} apply -f hack/test/manifests/cdi-cr.yaml
 ${KUBECTL} apply -f hack/test/manifests/local-path-storage.yaml
 
@@ -215,7 +226,7 @@ nice -n 10 ${ARTIFACTS}/omni-infra-provider-kubevirt-linux-amd64 \
   --insecure-skip-verify&
 
 docker run \
-  -v $(pwd)/hack/certs:/etc/ssl/certs \
+  -v ${TLS_DIR}:/etc/ssl/certs \
   -e SSL_CERT_DIR=/etc/ssl/certs \
   -e OMNI_SERVICE_ACCOUNT_KEY=$(cat _out/omni/key) \
   --network host \

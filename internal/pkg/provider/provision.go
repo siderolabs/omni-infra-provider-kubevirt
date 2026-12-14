@@ -24,6 +24,7 @@ import (
 	v1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/resource"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	kvv1 "kubevirt.io/api/core/v1"
 	cdiv1 "kubevirt.io/containerized-data-importer-api/pkg/apis/core/v1beta1"
@@ -32,6 +33,27 @@ import (
 	"github.com/siderolabs/omni-infra-provider-kubevirt/internal/pkg/provider/data"
 	"github.com/siderolabs/omni-infra-provider-kubevirt/internal/pkg/provider/resources"
 )
+
+// urlExpiresAtAnnotation records when the download URL of the DataVolume stops working.
+const urlExpiresAtAnnotation = "omni.sidero.dev/download-url-expires-at"
+
+// downloadURLExpired reports whether the DataVolume can no longer finish the import with the URL it has.
+//
+// An import that is still streaming with no restarts keeps going even after the URL expires, as the
+// URL is only checked when the download starts, so it is left alone.
+func downloadURLExpired(vol *cdiv1.DataVolume) bool {
+	value, ok := vol.Annotations[urlExpiresAtAnnotation]
+	if !ok {
+		return false
+	}
+
+	expiresAt, err := time.Parse(time.RFC3339, value)
+	if err != nil || time.Now().Before(expiresAt) {
+		return false
+	}
+
+	return vol.Status.Phase != cdiv1.ImportInProgress || vol.Status.RestartCount > 0
+}
 
 // Provisioner implements Talos emulator infra provider.
 type Provisioner struct {
@@ -178,6 +200,10 @@ func (p *Provisioner) ProvisionSteps() []provision.Step[*resources.Machine] {
 
 			volume.Annotations["cdi.kubevirt.io/storage.bind.immediate.requested"] = "true"
 
+			if !media.ExpiresAt.IsZero() {
+				volume.Annotations[urlExpiresAtAnnotation] = media.ExpiresAt.UTC().Format(time.RFC3339)
+			}
+
 			vol := &cdiv1.DataVolume{}
 
 			err = p.k8sClient.Get(ctx, client.ObjectKey{
@@ -190,6 +216,19 @@ func (p *Provisioner) ProvisionSteps() []provision.Step[*resources.Machine] {
 
 			if vol.Status.Phase == cdiv1.Succeeded {
 				return nil
+			}
+
+			// CDI does not allow changing the DataVolume spec, so a volume whose URL expired before the
+			// import could finish has to be recreated to pick up the fresh URL.
+			if vol.Name != "" && downloadURLExpired(vol) {
+				logger.Info("recreating the volume as its download URL expired before the import finished",
+					zap.String("volume", volumeID), zap.String("phase", string(vol.Status.Phase)))
+
+				if err = p.k8sClient.Delete(ctx, vol, client.PropagationPolicy(metav1.DeletePropagationBackground)); err != nil && !errors.IsNotFound(err) {
+					return err
+				}
+
+				return provision.NewRetryInterval(time.Second * 10)
 			}
 
 			if vol.Name == "" {
