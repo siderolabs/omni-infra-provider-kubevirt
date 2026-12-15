@@ -1,3 +1,40 @@
+## [Omni Infra Provider KubeVirt 0.3.1](https://github.com/siderolabs/omni-infra-provider-kubevirt/releases/tag/v0.3.1) (2026-12-15)
+
+Welcome to the v0.3.1 release of Omni Infra Provider KubeVirt!
+
+
+
+Please try out the release binaries and report any issues at
+https://github.com/siderolabs/omni-infra-provider-kubevirt/issues.
+
+### Contributors
+
+* Utku Ozdemir
+* Artem Chernyshev
+
+### Changes
+<details><summary>3 commits</summary>
+<p>
+
+* [`e14eb54`](https://github.com/siderolabs/omni-infra-provider-kubevirt/commit/e14eb5431dbd982c440ff73c46980d9e0b162e49) chore: update dependencies
+* [`d3d68f5`](https://github.com/siderolabs/omni-infra-provider-kubevirt/commit/d3d68f597a190475561e66de090d1fcd4ee63ccf) chore: bump deps, rekres
+* [`e75a1fa`](https://github.com/siderolabs/omni-infra-provider-kubevirt/commit/e75a1fad6d356449e569ef519a72d4a122964b7c) test: start Omni with the machine API advertised URL flag
+</p>
+</details>
+
+### Dependency Changes
+
+* **github.com/cosi-project/runtime**              v1.16.3 -> v1.17.1
+* **github.com/siderolabs/omni/client**            e460ae71eaae -> v1.14.2
+* **k8s.io/api**                                   v0.37.0 -> v0.38.0-rc.1
+* **k8s.io/apimachinery**                          v0.37.0 -> v0.38.0-rc.1
+* **k8s.io/client-go**                             v0.37.0 -> v0.38.0-rc.1
+* **kubevirt.io/api**                              v1.9.0 -> v1.10.0
+* **kubevirt.io/containerized-data-importer-api**  v1.66.0 -> v1.67.0
+* **sigs.k8s.io/controller-runtime**               v0.24.1 -> v0.25.3
+
+Previous release can be found at [v0.3.0](https://github.com/siderolabs/omni-infra-provider-kubevirt/releases/tag/v0.3.0)
+
 ## [Omni Infra Provider KubeVirt 0.3.0](https://github.com/siderolabs/omni-infra-provider-kubevirt/releases/tag/v0.3.0) (2026-09-16)
 
 Welcome to the v0.3.0 release of Omni Infra Provider KubeVirt!
