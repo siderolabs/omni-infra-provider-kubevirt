@@ -13,7 +13,7 @@ require (
 	google.golang.org/protobuf v1.36.12
 	k8s.io/api v0.38.0-rc.1
 	k8s.io/apimachinery v0.38.0-rc.1
-	k8s.io/client-go v0.38.0-rc.1
+	k8s.io/client-go v11.0.0+incompatible
 	kubevirt.io/api v1.10.0
 	kubevirt.io/containerized-data-importer-api v1.67.0
 	sigs.k8s.io/controller-runtime v0.25.3
