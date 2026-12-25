@@ -6,14 +6,14 @@ require (
 	github.com/cosi-project/runtime v1.17.1
 	github.com/go-logr/logr v1.4.4
 	github.com/google/uuid v1.6.0
-	github.com/planetscale/vtprotobuf v0.6.1-0.20260702190614-8ae5a48058df
-	github.com/siderolabs/omni/client v1.14.2
+	github.com/planetscale/vtprotobuf v0.6.1-0.20261215233036-fc08dde83975
+	github.com/siderolabs/omni/client v1.15.2
 	github.com/spf13/cobra v1.10.2
 	go.uber.org/zap v1.28.0
 	google.golang.org/protobuf v1.36.12
-	k8s.io/api v0.38.0-rc.1
-	k8s.io/apimachinery v0.38.0-rc.1
-	k8s.io/client-go v0.38.0-rc.1
+	k8s.io/api v0.38.0
+	k8s.io/apimachinery v0.38.0
+	k8s.io/client-go v0.38.0
 	kubevirt.io/api v1.10.0
 	kubevirt.io/containerized-data-importer-api v1.67.0
 	sigs.k8s.io/controller-runtime v0.25.3
